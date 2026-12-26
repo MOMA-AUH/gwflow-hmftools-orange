@@ -1,2 +1,7 @@
-[count]
-minimum_length = 1
+[analysis]
+pipeline_version = "0.10.0"
+
+[resources]
+cores = 1
+memory = "3g"
+walltime = "00:20:00"

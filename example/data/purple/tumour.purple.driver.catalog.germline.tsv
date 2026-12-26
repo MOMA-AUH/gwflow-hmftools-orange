@@ -1,0 +1,2 @@
+chromosome	chromosomeBand	gene	transcript	isCanonical	driver	category	likelihoodMethod	reportedStatus	driverLikelihood	missense	nonsense	splice	inframe	frameshift	biallelic	minCopyNumber	maxCopyNumber
+chr21	q22	TEST21	ENSTTEST21	true	GERMLINE_DELETION	TSG	GERMLINE	NOT_REPORTED	1.0000	0	0	0	0	0	true	0.0000	0.0000
