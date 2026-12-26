@@ -1,24 +1,65 @@
 # gwflow-hmftools-orange
 
-The example Task counts lines in a UTF-8 text file. `TextInput` holds the input path.
-`CountParameters.minimum_length` sets the minimum character count after removing
-the line ending. Zero includes blank lines. The Task retains `count.txt` as
-`outputs["count"]`. The caller owns file discovery, profiles, and resource limits.
+Use `orange` to render a research report with
+[HMFtools ORANGE](https://github.com/hartwigmedical/hmftools/tree/master/orange)
+5.0.3. This task supports matched tumor and normal Illumina whole genomes
+on GRCh38. It enables the research-use disclaimer.
 
-## Install for a workflow
+## Inputs
 
-Use the exact Conda command from a published release. The package supplies
-a digest-pinned public GHCR image. Set `GWFLOW_IMAGE_CACHE` to an absolute
-directory shared by the submission host and workers. A staged SIF passed
-as `image=` takes precedence. Development builds require that path.
+Pass `tumor` and `normal` sample IDs, the pipeline version as
+`pipeline_version` (for example, `0.10.0`), and a job budget in `resources`.
+Supply the named output mappings from the PURPLE and LINX tasks. The
+[example](example/workflow.py) lists the exact filenames.
 
-The [example](example/workflow.py) loads [profile.toml](example/profile.toml).
-From the example directory, run `gwflow run --dry-run --details` with your
-configured backend. After `gwflow run` and `gwflow wait`, the sample result
-in `results/summary/count.txt` should be `2`. For local execution, start
-`gwflow -b local workers -n 2 --max-memory 4g` in the same directory first,
-and pass `-b local` before each subcommand. Set `WORKFLOW_SIF` to the
-absolute path of your image when using a development build.
+| Argument | Files used |
+| --- | --- |
+| `purple` | Purity, QC, gene copy numbers, somatic and germline driver catalogs, chromosome arms, germline amplifications and deletions, both small-variant VCFs, and eight plots |
+| `linx` | Somatic structural variants, breakends, drivers, driver catalog, and fusions |
+| `linx_germline` | Germline structural variants, breakends, driver catalog, and disruptions |
+| `linx_reportable_plots` | LINX visualization ZIP with flat PNG entries. An empty ZIP is valid for a pair without reportable events. |
+| `qsee_report_png` | QSEE quality report PNG |
+
+This first version omits RNA, CHORD, CUPPA, LILAC, PEACH, virus
+interpretation, and mutational signatures. Expect unavailable sections
+and a missing CUPPA plot warning. The workflow does not establish
+scientific accuracy or clinical validity.
+
+## Outputs
+
+| Key | File | Contents |
+| --- | --- | --- |
+| `pdf` | `<tumor>.orange.pdf` | Rendered report |
+| `json` | `<tumor>.orange.json` | Unmodified ORANGE data |
+| `bundle` | `<tumor>.orange.zip` | PDF, JSON, `plot/`, `pipeline_version.txt`, and `versions.json` |
+
+ORANGE 5.0.3 can write `OA_V3_0` to the JSON `pipelineVersion` field.
+Use `versions.json` in the bundle for the supplied pipeline version and
+the versions of ORANGE, gwflow, and this wrapper. Plot paths in the JSON
+begin with `/plot/` and refer to the bundle's `plot/` directory.
+
+## Run the example
+
+Use the Conda command in the [release notes](https://github.com/MOMA-AUH/gwflow-hmftools-orange/releases).
+The installed package selects a public Apptainer image by digest. Set
+`GWFLOW_IMAGE_CACHE` to an absolute directory shared by the submission
+host and workers. For a development build, set `WORKFLOW_SIF` to an
+absolute path to the built image.
+
+The [example data](example/data) come from a simulated chromosome 21
+pair. They include a test QSEE report with low coverage warnings and an
+empty LINX plot ZIP. From `example`, start
+`gwflow -b local workers -n 2 --max-memory 4g` in another terminal.
+Then run the following in the same directory.
+
+```bash
+gwflow -b local run
+gwflow -b local wait
+```
+
+Open `results/orange/tumour.orange.pdf`. The two companion files are
+in the same directory. The installed fixture also tests a nonempty
+LINX archive using a stand-in PNG in a scratch copy of the input.
 
 ## Test a checkout
 
@@ -39,66 +80,4 @@ bash scripts/validate-package.sh "$scratch"/package/*.conda \
 For fast checks in the development environment, run
 `PYTHONPATH=src python -m unittest discover -s tests/unit -v`.
 CI also checks a fresh Conda installation, cleanup, reuse, and recomputation
-when a parameter changes. See [the release guide](docs/releasing.md).
-
-## Change the runtime
-
-All targets share one Apptainer image. The starter has one Conda environment
-in [envs/runtime](images/runtime/envs/runtime). Add another when tools need
-incompatible dependencies. Each directory under `images/runtime/envs/` maps
-to `/opt/conda/envs/<directory>` in the image. Use a lowercase letter followed
-by lowercase letters, digits, underscores, or hyphens.
-
-For example, to add a separate environment for jq, create
-`images/runtime/envs/json/environment.yml` with these contents.
-
-```yaml
-name: json
-channels:
-  - conda-forge
-  - nodefaults
-dependencies:
-  - jq
-```
-
-Generate the explicit SHA-256 lock on x86-64 Linux. Use a fresh prefix each
-time you edit an environment. Set `env` to the directory you changed.
-
-```bash
-env=images/runtime/envs/json
-scratch=$(mktemp -d)
-conda env create -p "$scratch/tools" -f "$env/environment.yml"
-conda list -p "$scratch/tools" --explicit --sha256 > "$env/conda-linux-64.lock"
-```
-
-Review and commit both files. The build copies the entire `envs/` directory
-into the public image and installs from the locks. Keep credentials, private
-channels, and unrelated files out of this directory.
-
-Use `micromamba run -p` in each target's tracked command. This activates the
-chosen environment for the command and its child processes, including any
-package activation scripts. The image sets no global default. For example, with
-`input.json` staged and `output.json` declared as an output, use
-
-```python
-target << "micromamba run -p /opt/conda/envs/json jq -S . input.json > output.json"
-```
-
-For a pipeline, run the whole shell under one activation so every stage
-uses the same environment. Enable `pipefail` to propagate failures.
-
-```python
-import shlex
-
-pipeline = "jq -c '.[]' input.json | jq -s . > output.json"
-target << shlex.join(["micromamba", "run", "-p", "/opt/conda/envs/json",
-                      "bash", "-euo", "pipefail", "-c", pipeline])
-```
-
-Add a probe such as `micromamba run -p /opt/conda/envs/json jq --version` to `%test` in
-[Apptainer.def](images/runtime/Apptainer.def). Update the sample probe and
-Task if you rename or remove `runtime`.
-
-Rebuild and [test the checkout](#test-a-checkout). CI verifies each embedded
-lock and the installed packages in its own prefix. Changing any environment
-changes the fingerprint of the shared image.
+when a plot archive changes. See [the release guide](docs/releasing.md).

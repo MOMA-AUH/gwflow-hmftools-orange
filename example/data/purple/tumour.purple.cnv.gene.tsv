@@ -1,0 +1,2 @@
+chromosome	start	end	gene	minCopyNumber	maxCopyNumber	somaticRegions	transcriptId	isCanonical	chromosomeBand	minRegions	minRegionStart	minRegionEnd	minRegionStartSupport	minRegionEndSupport	minRegionMethod	minMinorAlleleCopyNumber	relativeMinCopyNumber	depthWindowCount	gcContent	reportedStatus	driverType
+chr21	33599150	33599349	TEST21	1.3326	1.3326	1	ENSTTEST21	true	q22	1	11890184	46709983	CENTROMERE	TELOMERE	BAF_WEIGHTED	0.6041	0.8884	270	0.4747	NONE	UNKNOWN

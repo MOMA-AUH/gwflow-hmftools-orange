@@ -1,46 +1,80 @@
+import runpy
 import shlex
-import subprocess
-import sys
-import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from gwflow_hmftools_orange import CountParameters, Resources, TextInput, count_lines
-
-
-def build(minimum=1, **options):
-    return count_lines(text=TextInput("a file.txt"), parameters=CountParameters(minimum),
-                       **({"image": "/local/example.sif"} | options))
+from gwflow_hmftools_orange import orange
 
 
-class CountTests(unittest.TestCase):
-    def test_validate_before_submission(self):
-        for value in (True, -1, 0.1, "2"):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                build(value)
-        with self.assertRaises(ValueError):
-            build(image="relative.sif")
-        with self.assertRaises(ValueError):
-            TextInput("")
+BUDGET = {"cores": 2, "memory": "4GiB", "walltime": "00:30:00"}
+PURPLE = ("purity", "purple_qc", "gene_copy_numbers", "somatic_drivers", "germline_drivers",
+          "chromosome_arm_copy_numbers", "germline_amp_del", "somatic_vcf", "germline_vcf",
+          "plot_input", "plot_circos", "plot_copy_number", "plot_minor_allele", "plot_purity_range",
+          "plot_clonality", "plot_rainfall", "plot_variant_copy_number")
+LINX = ("svs", "breakends", "driver_catalog", "fusions", "drivers")
+GERMLINE = ("svs", "breakends", "driver_catalog", "disruptions")
 
-    def test_staged_input_and_result(self):
-        task = build()
-        target = task.targets["count"]
-        self.assertEqual(str(target.image), "/local/example.sif")
-        self.assertEqual(set(target.stage_as), {"input.txt"})
-        self.assertEqual(set(task.retained), {"count"})
-        with tempfile.TemporaryDirectory() as work:
-            Path(work, "input.txt").write_text("a\r\n\r\ncafé", encoding="utf-8")
-            for minimum, expected in ((0, 3), (1, 2), (2, 1), (5, 0)):
-                spec = build(minimum).targets["count"].spec
-                launch = "micromamba run -p /opt/conda/envs/runtime python "
-                self.assertTrue(spec.startswith(launch), spec)
-                args = spec.removeprefix(launch)
-                # Exercise the same arguments outside Apptainer for the offline test.
-                subprocess.run(["bash", "-ec", f"{shlex.quote(sys.executable)} {args}"], cwd=work, check=True)
-                self.assertEqual(Path(work, "count.txt").read_text(), f"{expected}\n")
 
-    def test_only_analysis_changes_the_command(self):
-        spec = build().targets["count"].spec
-        self.assertNotEqual(spec, build(2).targets["count"].spec)
-        self.assertEqual(spec, build(resources=Resources(memory="2g")).targets["count"].spec)
+def inputs():
+    return dict(
+        tumor="Case-T", normal="Case-N", pipeline_version="0.10.0",
+        purple={k: "purple/" + k for k in PURPLE},
+        linx={k: "linx/" + k for k in LINX},
+        linx_germline={k: "germline/" + k for k in GERMLINE},
+        linx_reportable_plots="plots.zip", qsee_report_png="quality.png",
+        resources=BUDGET, image="/test.sif",
+    )
+
+
+class OrangeTests(unittest.TestCase):
+    def test_paired_wgs_report(self):
+        args = inputs()
+        args["linx"]["clusters"] = "unused"
+        task = orange(**args)
+        target = task.targets["process"]
+        self.assertCountEqual(target.inputs, [
+            *("purple/" + key for key in PURPLE),
+            *("linx/" + key for key in LINX),
+            *("germline/" + key for key in GERMLINE),
+            "plots.zip", "quality.png",
+        ])
+        self.assertEqual(target.stage_as["purple/Case-T.purple.somatic.vcf.gz"], "purple/somatic_vcf")
+        self.assertEqual(target.stage_as["germline/Case-T.linx.germline.svs.tsv"], "germline/svs")
+        self.assertEqual(target.stage_as["linx/Case-T.linx.svs.tsv"], "linx/svs")
+        self.assertEqual(target.stage_as["qsee/Case-T.qsee.vis.report.png"], "quality.png")
+        self.assertEqual(set(task.retained), {"pdf", "json", "bundle"})
+        self.assertCountEqual(target.outputs, [
+            "report/Case-T.orange.pdf", "report/Case-T.orange.json", "report/Case-T.orange.zip",
+        ])
+        args = shlex.split(target.spec)
+        self.assertIn("-add_disclaimer", args)
+        self.assertIn("-Xmx3072m", args)
+        for option, value in (("-tumor", "Case-T"), ("-reference", "Case-N"),
+                              ("-ref_genome_version", "38"), ("-experiment_type", "WGS"),
+                              ("-sequencing_type", "ILLUMINA")):
+            self.assertEqual(args[args.index(option) + 1], value)
+
+    def test_incomplete_report_is_rejected(self):
+        for group, key in (("purple", "plot_input"), ("purple", "somatic_vcf"),
+                           ("linx", "drivers"), ("linx_germline", "breakends")):
+            args = inputs()
+            del args[group][key]
+            with self.subTest(group=group), self.assertRaisesRegex(ValueError, key):
+                orange(**args)
+        for key in ("linx_reportable_plots", "qsee_report_png"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                orange(**(inputs() | {key: None}))
+
+    def test_invalid_parameters_and_resources_are_rejected(self):
+        for changes in (dict(tumor="Case-N"), dict(normal="../N"), dict(tumor=""),
+                        dict(tumor="X" * 250), dict(image="relative"),
+                        dict(pipeline_version="1.0.0\nother"), dict(pipeline_version=""),
+                        dict(resources={}), dict(resources=BUDGET | {"memory": "1"})):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                orange(**(inputs() | changes))
+
+    def test_example_provides_the_complete_report(self):
+        with patch.dict("os.environ", WORKFLOW_SIF="/fixture.sif"):
+            workflow = runpy.run_path(Path(__file__).resolve().parents[2] / "example/workflow.py")
+        self.assertEqual(set(workflow["report"].outputs), {"pdf", "json", "bundle"})

@@ -17,7 +17,7 @@ from gwf.backends.local import get_socket_path
 
 ROOT = Path(__file__).resolve().parents[2]
 GWFLOW = Path(sys.prefix, "bin", "gwflow")
-TASK = "summary__example"
+TASK = "orange__pair"
 
 
 def gwflow(*args):
@@ -30,28 +30,72 @@ def status():
     return row
 
 
+def check(work, *, with_plot=False):
+    from zipfile import ZipFile
+
+    folder = work / "results/orange"
+    pdf = folder / "tumour.orange.pdf"
+    data = folder / "tumour.orange.json"
+    assert pdf.read_bytes().startswith(b"%PDF-")
+    report = json.loads(data.read_text())
+    assert (report["sampleId"], report["referenceId"]) == ("tumour", "normal")
+    assert report["experimentType"] == "WHOLE_GENOME" and report["refGenomeVersion"] == "V38"
+    assert report["purple"]["fit"]["qc"]["totalCopyNumberSegments"] == 2
+    assert report["linx"]["fusions"] == []
+    plots = report["plots"]
+    assert plots["qSeePlot"] == "/plot/tumour.qsee.vis.report.png"
+    assert plots["linxDriverPlots"] == (["/plot/tumour.cluster1.png"] if with_plot else [])
+    images = [path for path in plots.values() if isinstance(path, str)] + plots["linxDriverPlots"]
+    assert len(images) == 9 + int(with_plot)
+    with ZipFile(folder / "tumour.orange.zip") as archive:
+        assert archive.read(pdf.name) == pdf.read_bytes()
+        assert archive.read(data.name) == data.read_bytes()
+        assert archive.read("pipeline_version.txt").strip() == b"0.10.0"
+        versions = json.loads(archive.read("versions.json"))
+        assert versions["hmftools-orange"] == "5.0.3" and versions["pipeline_version"] == "0.10.0"
+        assert versions["gwflow"] == version("gwflow")
+        for path in images:
+            assert archive.read(path.lstrip("/")).startswith(b"\x89PNG\r\n\x1a\n")
+        if with_plot:
+            assert archive.read("plot/tumour.cluster1.png") == (work / "data/purple/plot/tumour.circos.png").read_bytes()
+    return versions
+
+
 def exercise(work):
-    def run(expected):
+    from zipfile import ZipFile
+
+    def run(*, with_plot=False):
         gwflow("run", TASK)
-        gwflow("wait", TASK, "--interval", "1", "--timeout", "600")
-        assert (work / "results/summary/count.txt").read_text() == f"{expected}\n"
+        gwflow("wait", TASK, "--interval", "1", "--timeout", "900")
+        versions = check(work, with_plot=with_plot)
+        assert versions["gwflow-hmftools-orange"] == version("gwflow-hmftools-orange")
         row = status()
         assert row["next_action"] == "reuse" and row["attempt_id"], row
         return row["attempt_id"]
 
-    first = run(2)
+    inputs = {p: hashlib.sha256(p.read_bytes()).digest()
+              for p in (work / "data").rglob("*") if p.is_file()}
+    first = run()
     gwflow("clean", TASK, "--delete")
+    check(work)
     assert status()["next_action"] == "reuse"
-    assert run(2) == first
-    (work / "profile.toml").write_text("[count]\nminimum_length = 2\n")
+    assert run() == first
+    assert all(hashlib.sha256(p.read_bytes()).digest() == expected for p, expected in inputs.items())
+    # Exercise a nonempty LINX archive with a stand-in PNG in this scratch copy only.
+    plots = work / "data/tumour.linx.reportable.zip"
+    with ZipFile(plots, "w") as archive:
+        archive.write(work / "data/purple/plot/tumour.circos.png", "tumour.cluster1.png")
+    inputs[plots] = hashlib.sha256(plots.read_bytes()).digest()
     assert status()["next_action"] == "run"
-    second = run(1)
+    second = run(with_plot=True)
     assert first != second
-    return {"initial_attempt": first, "changed_attempt": second}
+    assert all(hashlib.sha256(p.read_bytes()).digest() == expected for p, expected in inputs.items())
+    return {"initial_attempt": first, "changed_attempt": second, "input_files": len(inputs)}
 
 
 def setup(work, image):
-    for name in ("workflow.py", "profile.toml", "lines.txt"):
+    shutil.copytree(ROOT / "example/data", work / "data")
+    for name in ("workflow.py", "profile.toml"):
         shutil.copy(ROOT / "example" / name, work)
     package = files("gwflow_hmftools_orange")
     assert Path(package).resolve().is_relative_to(Path(sys.prefix).resolve())

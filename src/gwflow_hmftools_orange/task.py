@@ -1,13 +1,14 @@
 import json
 import shlex
+from collections.abc import Mapping
 from importlib.resources import files
 from pathlib import Path
 
 from gwflow import Task, task_template
 
-from .inputs import TextInput
-from .parameters import CountParameters
-from .resources import Resources
+from .inputs import stage_inputs
+from .parameters import validate_pair
+from .resources import job_budget
 
 
 def _image(path):
@@ -22,39 +23,55 @@ def _image(path):
     return manifest["runtime"]["registry_ref"]
 
 
+def _versions(pipeline_version):
+    from importlib.metadata import PackageNotFoundError, version
+
+    versions = {"pipeline_version": pipeline_version, "gwflow": version("gwflow")}
+    try:
+        versions["gwflow-hmftools-orange"] = version("gwflow-hmftools-orange")
+    except PackageNotFoundError:
+        versions["gwflow-hmftools-orange"] = "source"
+    return json.dumps(versions, sort_keys=True)
+
+
 @task_template
-def count_lines(
+def orange(
     *,
-    text: TextInput,
-    parameters: CountParameters,
-    resources: Resources = Resources(),
+    tumor: str,
+    normal: str,
+    pipeline_version: str,
+    purple: Mapping,
+    linx: Mapping,
+    linx_germline: Mapping,
+    linx_reportable_plots,
+    qsee_report_png,
+    resources: Mapping,
     image: str | Path | None = None,
 ) -> Task:
-    """Retain the number of UTF-8 lines meeting the requested length."""
-    if not isinstance(text, TextInput) or not isinstance(parameters, CountParameters):
-        raise TypeError("Expected TextInput and CountParameters")
-    if not isinstance(resources, Resources):
-        raise TypeError("Expected Resources")
-    task = Task(inputs=[text.path])
-    target = task.target(
-        "count",
-        inputs=[text.path],
-        stage_as={"input.txt": text.path},
-        outputs=["count.txt"],
-        cores=1,
-        memory=resources.memory,
-        walltime=resources.walltime,
-        image=_image(image),
-    )
-    # Include the computation and its effective arguments in the tracked command.
-    program = (
-        "import sys\n"
-        "minimum = int(sys.argv[1])\n"
-        "with open('input.txt', encoding='utf-8') as lines:\n"
-        "    print(sum(len(line.rstrip('\\n')) >= minimum for line in lines))"
-    )
-    command = ["micromamba", "run", "-p", "/opt/conda/envs/runtime",
-               "python", "-Ic", program, str(parameters.minimum_length)]
-    target << shlex.join(command) + " > count.txt"
-    task.retain("count", source=target.output("count.txt"), path="count.txt")
+    """Create a paired GRCh38 WGS report from PURPLE, LINX, and QSEE."""
+    validate_pair(tumor, normal, pipeline_version)
+    options, heap = job_budget(resources)
+    staged = stage_inputs(tumor, purple, linx, linx_germline, linx_reportable_plots, qsee_report_png)
+    outputs = {"pdf": f"{tumor}.orange.pdf", "json": f"{tumor}.orange.json",
+               "bundle": f"{tumor}.orange.zip"}
+    task = Task(inputs=list(staged.values()))
+    target = task.target("process", inputs=task.inputs, stage_as=staged,
+                         outputs=["report/" + name for name in outputs.values()], image=_image(image), **options)
+    runtime = ["micromamba", "run", "-p", "/opt/conda/envs/runtime"]
+    unpack = files(__package__).joinpath("unpack.py").read_text()
+    bundle = files(__package__).joinpath("bundle.py").read_text()
+    commands = [
+        [*runtime, "python", "-Ic", unpack, pipeline_version],
+        [*runtime, "orange", f"-Xmx{heap}m", "-add_disclaimer",
+         "-tumor", tumor, "-reference", normal, "-experiment_type", "WGS",
+         "-sequencing_type", "ILLUMINA", "-ref_genome_version", "38",
+         "-pipeline_version_file", "pipeline_version.txt",
+         "-purple_dir", "purple/", "-purple_plot_dir", "purple/plot/",
+         "-linx_dir", "linx/", "-linx_germline_dir", "germline/", "-linx_plot_dir", "plots/",
+         "-qsee_dir", "qsee/", "-output_dir", "report/"],
+        [*runtime, "python", "-Ic", bundle, tumor, normal, _versions(pipeline_version)],
+    ]
+    target << " && ".join(shlex.join(command) for command in commands)
+    for key, name in outputs.items():
+        task.retain(key, source=target.output("report/" + name), path=name)
     return task
