@@ -1,0 +1,106 @@
+sample_id	data_type	clf_group	clf_name	feat_name	feat_value	cancer_type	data_value	rank	rank_group
+tumour	prob	dna	dna_combined			AML	0.2403424023754603	1	0
+tumour	prob	dna	dna_combined			Breast	0.14842015320230317	5	0
+tumour	prob	dna	dna_combined			Lung	0.16872278922909636	4	0
+tumour	prob	dna	dna_combined			Melanoma	0.2193587814430465	3	0
+tumour	prob	dna	dna_combined			Prostate	0.22315587375009377	2	0
+tumour	prob	dna	gen_pos			AML	0.010963835450413158	5	1
+tumour	prob	dna	gen_pos			Breast	0.16621092422323885	3	1
+tumour	prob	dna	gen_pos			Lung	0.13736092722163318	4	1
+tumour	prob	dna	gen_pos			Melanoma	0.1786575402180534	2	1
+tumour	prob	dna	gen_pos			Prostate	0.5068067728866613	1	1
+tumour	prob	dna	snv96			AML	0.7062300296970857	1	2
+tumour	prob	dna	snv96			Breast	0.16776669695050675	2	2
+tumour	prob	dna	snv96			Lung	0.03343169844113034	4	2
+tumour	prob	dna	snv96			Melanoma	0.07219768886763682	3	2
+tumour	prob	dna	snv96			Prostate	0.020373886043640346	5	2
+tumour	prob	dna	event			AML	0.009459902401755567	3	3
+tumour	prob	dna	event			Breast	0.009438640629286905	4	3
+tumour	prob	dna	event			Lung	0.009367857625527642	5	3
+tumour	prob	dna	event			Melanoma	0.0227609841051035	2	3
+tumour	prob	dna	event			Prostate	0.9489726152383263	1	3
+tumour	sig_quantile			AID/APOBEC (SBS2/13)	0.0	AML	0.0	1	4
+tumour	sig_quantile			AID/APOBEC (SBS2/13)	0.0	Breast	-inf	3	4
+tumour	sig_quantile			AID/APOBEC (SBS2/13)	0.0	Lung	-inf	4	4
+tumour	sig_quantile			AID/APOBEC (SBS2/13)	0.0	Melanoma	-inf	5	4
+tumour	sig_quantile			AID/APOBEC (SBS2/13)	0.0	Prostate	0.0	2	4
+tumour	sig_quantile			Smoking (SBS4)	0.0	AML	0.0	1	5
+tumour	sig_quantile			Smoking (SBS4)	0.0	Breast	0.0	2	5
+tumour	sig_quantile			Smoking (SBS4)	0.0	Lung	0.0	3	5
+tumour	sig_quantile			Smoking (SBS4)	0.0	Melanoma	0.0	4	5
+tumour	sig_quantile			Smoking (SBS4)	0.0	Prostate	0.0	5	5
+tumour	sig_quantile			MMRD (SBS6)	0.0	AML	0.0	1	6
+tumour	sig_quantile			MMRD (SBS6)	0.0	Breast	0.0	2	6
+tumour	sig_quantile			MMRD (SBS6)	0.0	Lung	0.0	3	6
+tumour	sig_quantile			MMRD (SBS6)	0.0	Melanoma	0.0	4	6
+tumour	sig_quantile			MMRD (SBS6)	0.0	Prostate	0.0	5	6
+tumour	sig_quantile			UV (SBS7)	0.0	AML	0.0	1	7
+tumour	sig_quantile			UV (SBS7)	0.0	Breast	0.0	2	7
+tumour	sig_quantile			UV (SBS7)	0.0	Lung	0.0	3	7
+tumour	sig_quantile			UV (SBS7)	0.0	Melanoma	0.0	4	7
+tumour	sig_quantile			UV (SBS7)	0.0	Prostate	0.0	5	7
+tumour	sig_quantile			ROS/5FU (SBS17)	0.0	AML	0.0	1	8
+tumour	sig_quantile			ROS/5FU (SBS17)	0.0	Breast	0.0	2	8
+tumour	sig_quantile			ROS/5FU (SBS17)	0.0	Lung	0.0	3	8
+tumour	sig_quantile			ROS/5FU (SBS17)	0.0	Melanoma	0.0	4	8
+tumour	sig_quantile			ROS/5FU (SBS17)	0.0	Prostate	0.0	5	8
+tumour	feat_contrib	dna	event	tmb.snv_count	0.0	AML	1.0	1	9
+tumour	feat_contrib	dna	event	tmb.snv_count	0.0	Breast	1.0	2	9
+tumour	feat_contrib	dna	event	tmb.snv_count	0.0	Lung	1.0	3	9
+tumour	feat_contrib	dna	event	tmb.snv_count	0.0	Melanoma	1.0	4	9
+tumour	feat_contrib	dna	event	tmb.snv_count	0.0	Prostate	1.0	5	9
+tumour	feat_contrib	dna	event	tmb.indels_per_mb	0.0	AML	1.0	1	10
+tumour	feat_contrib	dna	event	tmb.indels_per_mb	0.0	Breast	1.0	2	10
+tumour	feat_contrib	dna	event	tmb.indels_per_mb	0.0	Lung	1.0	3	10
+tumour	feat_contrib	dna	event	tmb.indels_per_mb	0.0	Melanoma	1.0	4	10
+tumour	feat_contrib	dna	event	tmb.indels_per_mb	0.0	Prostate	1.0	5	10
+tumour	feat_contrib	dna	event	trait.is_male	1.0	AML	1.0	2	11
+tumour	feat_contrib	dna	event	trait.is_male	1.0	Breast	1.0	3	11
+tumour	feat_contrib	dna	event	trait.is_male	1.0	Lung	1.0	4	11
+tumour	feat_contrib	dna	event	trait.is_male	1.0	Melanoma	1.0	5	11
+tumour	feat_contrib	dna	event	trait.is_male	1.0	Prostate	32.503618268320494	1	11
+tumour	feat_contrib	dna	event	sv.LINE	0.0	AML	1.0	1	12
+tumour	feat_contrib	dna	event	sv.LINE	0.0	Breast	1.0	2	12
+tumour	feat_contrib	dna	event	sv.LINE	0.0	Lung	1.0	3	12
+tumour	feat_contrib	dna	event	sv.LINE	0.0	Melanoma	1.0	4	12
+tumour	feat_contrib	dna	event	sv.LINE	0.0	Prostate	1.0	5	12
+tumour	feat_contrib	dna	event	sv.SIMPLE_DEL_20KB_1MB	0.0	AML	1.0	1	13
+tumour	feat_contrib	dna	event	sv.SIMPLE_DEL_20KB_1MB	0.0	Breast	1.0	2	13
+tumour	feat_contrib	dna	event	sv.SIMPLE_DEL_20KB_1MB	0.0	Lung	1.0	3	13
+tumour	feat_contrib	dna	event	sv.SIMPLE_DEL_20KB_1MB	0.0	Melanoma	1.0	4	13
+tumour	feat_contrib	dna	event	sv.SIMPLE_DEL_20KB_1MB	0.0	Prostate	1.0	5	13
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_32B_200B	0.0	AML	1.0	1	14
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_32B_200B	0.0	Breast	1.0	2	14
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_32B_200B	0.0	Lung	1.0	3	14
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_32B_200B	0.0	Melanoma	1.0	4	14
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_32B_200B	0.0	Prostate	1.0	5	14
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_100KB_5MB	0.0	AML	1.0	1	15
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_100KB_5MB	0.0	Breast	1.0	2	15
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_100KB_5MB	0.0	Lung	1.0	3	15
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_100KB_5MB	0.0	Melanoma	1.0	4	15
+tumour	feat_contrib	dna	event	sv.SIMPLE_DUP_100KB_5MB	0.0	Prostate	1.0	5	15
+tumour	feat_contrib	dna	event	sv.MAX_COMPLEX_SIZE	0.0	AML	1.0	1	16
+tumour	feat_contrib	dna	event	sv.MAX_COMPLEX_SIZE	0.0	Breast	1.0	2	16
+tumour	feat_contrib	dna	event	sv.MAX_COMPLEX_SIZE	0.0	Lung	1.0	3	16
+tumour	feat_contrib	dna	event	sv.MAX_COMPLEX_SIZE	0.0	Melanoma	1.0	4	16
+tumour	feat_contrib	dna	event	sv.MAX_COMPLEX_SIZE	0.0	Prostate	1.0	5	16
+tumour	feat_contrib	dna	event	sv.TELOMERIC_SGL	0.0	AML	1.0	1	17
+tumour	feat_contrib	dna	event	sv.TELOMERIC_SGL	0.0	Breast	1.0	2	17
+tumour	feat_contrib	dna	event	sv.TELOMERIC_SGL	0.0	Lung	1.0	3	17
+tumour	feat_contrib	dna	event	sv.TELOMERIC_SGL	0.0	Melanoma	1.0	4	17
+tumour	feat_contrib	dna	event	sv.TELOMERIC_SGL	0.0	Prostate	1.0	5	17
+	cv_performance	dna	dna_combined	n_total		AML	12.0	5	18
+	cv_performance	dna	dna_combined	n_total		Breast	28.0	1	18
+	cv_performance	dna	dna_combined	n_total		Lung	14.0	4	18
+	cv_performance	dna	dna_combined	n_total		Melanoma	20.0	3	18
+	cv_performance	dna	dna_combined	n_total		Prostate	24.0	2	18
+	cv_performance	dna	dna_combined	recall		AML	1.0	1	19
+	cv_performance	dna	dna_combined	recall		Breast	1.0	2	19
+	cv_performance	dna	dna_combined	recall		Lung	0.7857142857142857	5	19
+	cv_performance	dna	dna_combined	recall		Melanoma	1.0	3	19
+	cv_performance	dna	dna_combined	recall		Prostate	1.0	4	19
+	cv_performance	dna	dna_combined	precision		AML	1.0	1	20
+	cv_performance	dna	dna_combined	precision		Breast	1.0	2	20
+	cv_performance	dna	dna_combined	precision		Lung	1.0	3	20
+	cv_performance	dna	dna_combined	precision		Melanoma	0.8695652173913043	5	20
+	cv_performance	dna	dna_combined	precision		Prostate	1.0	4	20

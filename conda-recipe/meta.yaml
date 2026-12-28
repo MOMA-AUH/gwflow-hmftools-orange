@@ -27,6 +27,7 @@ test:
     - gwflow_hmftools_orange
   commands:
     - python -c "from gwflow_hmftools_orange import orange; from inspect import signature; assert set(('purple', 'linx', 'linx_germline', 'qsee_report_png', 'resources')) <= signature(orange).parameters.keys()"
+    - python -c "from inspect import signature; from gwflow_hmftools_orange import orange; assert set(['chord_prediction', 'sig_allocation', 'cuppa']) <= signature(orange).parameters.keys()"
     - python -c "import json; from importlib.resources import files; json.loads(files('gwflow_hmftools_orange').joinpath('image-manifest.json').read_text())"
 
 about:

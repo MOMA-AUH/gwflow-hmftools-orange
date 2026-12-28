@@ -1,0 +1,4 @@
+id	svId	vcfId	coords	isStart	gene	transcriptId	canonical	geneOrientation	disruptive	reportedStatus	undisruptedCopyNumber	regionType	codingType	biotype	exonicBasePhase	nextSpliceExonRank	nextSpliceExonPhase	nextSpliceDistance	totalExonCount	exonUp	exonDown
+0	1	0	chr21:33599000:1	true	TEST21	ENSTTEST21	true	Upstream	true	REPORTED	0.9900	INTRONIC	CODING	protein_coding	0	1	0	851	2	1	2
+1	1	0	chr21:33599000:1	true	TEST22	ENSTTEST22	true	Upstream	false	NONE	0.9900	UPSTREAM	CODING	protein_coding	0	0	0	-149	2	0	2
+2	1	1	chr21:33599251:-1	false	TEST22	ENSTTEST22	true	Downstream	true	NONE	0.9900	INTRONIC	CODING	protein_coding	0	2	0	600	2	1	2

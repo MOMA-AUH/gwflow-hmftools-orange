@@ -41,12 +41,21 @@ def check(work, *, with_plot=False):
     assert (report["sampleId"], report["referenceId"]) == ("tumour", "normal")
     assert report["experimentType"] == "WHOLE_GENOME" and report["refGenomeVersion"] == "V38"
     assert report["purple"]["fit"]["qc"]["totalCopyNumberSegments"] == 2
-    assert report["linx"]["fusions"] == []
+    fusions = report["linx"]["fusions"]
+    if with_plot:
+        fusion, = fusions
+        assert (fusion["geneUp"], fusion["geneDown"], fusion["reportedType"]) == ("TEST21", "TEST22", "KNOWN_PAIR")
+    else:
+        assert not fusions
     plots = report["plots"]
     assert plots["qSeePlot"] == "/plot/tumour.qsee.vis.report.png"
-    assert plots["linxDriverPlots"] == (["/plot/tumour.cluster1.png"] if with_plot else [])
+    assert plots["linxDriverPlots"] == (["/plot/tumour.cluster-1.003.png"] if with_plot else [])
     images = [path for path in plots.values() if isinstance(path, str)] + plots["linxDriverPlots"]
-    assert len(images) == 9 + int(with_plot)
+    assert report["chord"]["hrStatus"] == "CANNOT_BE_DETERMINED"
+    assert report["sigAllocations"] == []
+    assert report["cuppa"]["mode"] == "WGS" and report["cuppa"]["predictions"]
+    assert plots["cuppaSummaryPlot"] == "/plot/tumour.cuppa.vis.png"
+    assert len(images) == 10 + int(with_plot)
     with ZipFile(folder / "tumour.orange.zip") as archive:
         assert archive.read(pdf.name) == pdf.read_bytes()
         assert archive.read(data.name) == data.read_bytes()
@@ -57,7 +66,7 @@ def check(work, *, with_plot=False):
         for path in images:
             assert archive.read(path.lstrip("/")).startswith(b"\x89PNG\r\n\x1a\n")
         if with_plot:
-            assert archive.read("plot/tumour.cluster1.png") == (work / "data/purple/plot/tumour.circos.png").read_bytes()
+            assert archive.read("plot/tumour.cluster-1.003.png") == (ROOT / "example/positive/tumour.cluster-1.003.png").read_bytes()
     return versions
 
 
@@ -81,10 +90,14 @@ def exercise(work):
     assert status()["next_action"] == "reuse"
     assert run() == first
     assert all(hashlib.sha256(p.read_bytes()).digest() == expected for p, expected in inputs.items())
-    # Exercise a nonempty LINX archive with a stand-in PNG in this scratch copy only.
+    # Switch to the synthetic TEST21_TEST22 deletion and its LINX plot.
+    for source in (ROOT / "example/positive").glob("*.tsv"):
+        destination = work / "data/linx" / source.name
+        shutil.copy(source, destination)
+        inputs[destination] = hashlib.sha256(destination.read_bytes()).digest()
     plots = work / "data/tumour.linx.reportable.zip"
     with ZipFile(plots, "w") as archive:
-        archive.write(work / "data/purple/plot/tumour.circos.png", "tumour.cluster1.png")
+        archive.write(ROOT / "example/positive/tumour.cluster-1.003.png", "tumour.cluster-1.003.png")
     inputs[plots] = hashlib.sha256(plots.read_bytes()).digest()
     assert status()["next_action"] == "run"
     second = run(with_plot=True)

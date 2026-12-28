@@ -1,5 +1,7 @@
 # gwflow-hmftools-orange
 
+Include CHORD predictions, SIGS allocations, and CUPPA visualization data and plots in paired reports. These inputs are optional.
+
 Use `orange` to render a research report with
 [HMFtools ORANGE](https://github.com/hartwigmedical/hmftools/tree/master/orange)
 5.0.3. This task supports matched tumor and normal Illumina whole genomes
@@ -20,9 +22,10 @@ Supply the named output mappings from the PURPLE and LINX tasks. The
 | `linx_reportable_plots` | LINX visualization ZIP with flat PNG entries. An empty ZIP is valid for a pair without reportable events. |
 | `qsee_report_png` | QSEE quality report PNG |
 
-This first version omits RNA, CHORD, CUPPA, LILAC, PEACH, virus
-interpretation, and mutational signatures. Expect unavailable sections
-and a missing CUPPA plot warning. The workflow does not establish
+Pass `chord_prediction`, `sig_allocation`, and the `cuppa` output mapping
+to include the three DNA interpretations. CUPPA needs both `vis_data`
+and `plot`. The example uses simulated results. RNA, LILAC, PEACH,
+and virus interpretation are omitted. The workflow does not establish
 scientific accuracy or clinical validity.
 
 ## Outputs
@@ -58,7 +61,7 @@ gwflow -b local wait
 ```
 
 Open `results/orange/tumour.orange.pdf`. The two companion files are
-in the same directory. The installed fixture also tests a nonempty
+in the same directory. The installed fixture also tests a simulated TEST21_TEST22 fusion and a nonempty
 LINX archive using a stand-in PNG in a scratch copy of the input.
 
 ## Test a checkout
