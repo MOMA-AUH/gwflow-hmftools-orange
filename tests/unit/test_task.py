@@ -28,6 +28,15 @@ def inputs():
 
 
 class OrangeTests(unittest.TestCase):
+    def test_dna_interpretation(self):
+        target = orange(**inputs(), chord_prediction="hrd", sig_allocation="signatures",
+                        cuppa={"vis_data": "data", "plot": "plot"}).targets["process"]
+        for tool in ("sigs", "chord", "cuppa"):
+            self.assertIn(f"-{tool}_dir {tool}/", target.spec)
+        self.assertEqual(target.stage_as["cuppa/Case-T.cuppa.vis_data.tsv"], "data")
+        with self.assertRaisesRegex(ValueError, "plot"):
+            orange(**inputs(), cuppa={"vis_data": "data"})
+
     def test_paired_wgs_report(self):
         args = inputs()
         args["linx"]["clusters"] = "unused"

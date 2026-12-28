@@ -6,7 +6,7 @@ from pathlib import Path
 
 from gwflow import Task, task_template
 
-from .inputs import stage_inputs
+from .inputs import required, stage_inputs
 from .parameters import validate_pair
 from .resources import job_budget
 
@@ -46,12 +46,27 @@ def orange(
     linx_reportable_plots,
     qsee_report_png,
     resources: Mapping,
+    chord_prediction=None,
+    sig_allocation=None,
+    cuppa: Mapping | None = None,
     image: str | Path | None = None,
 ) -> Task:
     """Create a paired GRCh38 WGS report from PURPLE, LINX, and QSEE."""
     validate_pair(tumor, normal, pipeline_version)
     options, heap = job_budget(resources)
     staged = stage_inputs(tumor, purple, linx, linx_germline, linx_reportable_plots, qsee_report_png)
+    interpretation = []
+    for group, value, suffix in (("chord", chord_prediction, "chord.prediction.tsv"),
+                                 ("sigs", sig_allocation, "sig.allocation.tsv")):
+        if value is not None:
+            staged[f"{group}/{tumor}.{suffix}"] = required(group, value)
+            interpretation.extend([f"-{group}_dir", group + "/"])
+    if cuppa is not None:
+        if not isinstance(cuppa, Mapping):
+            raise TypeError("cuppa must be a mapping")
+        for key, suffix in (("vis_data", "vis_data.tsv"), ("plot", "vis.png")):
+            staged[f"cuppa/{tumor}.cuppa.{suffix}"] = required(f"cuppa.{key}", cuppa.get(key))
+        interpretation.extend(["-cuppa_dir", "cuppa/"])
     outputs = {"pdf": f"{tumor}.orange.pdf", "json": f"{tumor}.orange.json",
                "bundle": f"{tumor}.orange.zip"}
     task = Task(inputs=list(staged.values()))
@@ -68,7 +83,7 @@ def orange(
          "-pipeline_version_file", "pipeline_version.txt",
          "-purple_dir", "purple/", "-purple_plot_dir", "purple/plot/",
          "-linx_dir", "linx/", "-linx_germline_dir", "germline/", "-linx_plot_dir", "plots/",
-         "-qsee_dir", "qsee/", "-output_dir", "report/"],
+         "-qsee_dir", "qsee/", *interpretation, "-output_dir", "report/"],
         [*runtime, "python", "-Ic", bundle, tumor, normal, _versions(pipeline_version)],
     ]
     target << " && ".join(shlex.join(command) for command in commands)

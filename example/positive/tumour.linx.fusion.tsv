@@ -1,0 +1,2 @@
+fivePrimeBreakendId	threePrimeBreakendId	name	reported	reportedType	reportableReasons	phased	likelihood	fivePrimeVcfId	threePrimeVcfId	fivePrimeCoords	threePrimeCoords	chainLength	chainLinks	chainTerminated	domainsKept	domainsLost	skippedExonsUp	skippedExonsDown	fusedExonUp	fusedExonDown
+0	2	TEST21_TEST22	true	KNOWN_PAIR	OK	INFRAME	HIGH	0	1	chr21:33599000:1	chr21:33599251:-1	0	0	false			0	0	1	2
