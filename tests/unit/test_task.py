@@ -37,6 +37,19 @@ class OrangeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "plot"):
             orange(**inputs(), cuppa={"vis_data": "data"})
 
+    def test_extended_report(self):
+        target = orange(**inputs(), virus_annotation="virus", peach_genotypes="best",
+                        lilac={"alleles": "alleles", "qc": "qc"}, primary_tumor_location="cancer").targets["process"]
+        self.assertEqual(target.stage_as["peach/Case-N.peach.haplotypes.best.tsv"], "best")
+        self.assertEqual(target.stage_as["lilac/Case-T.lilac.qc.tsv"], "qc")
+        self.assertEqual(target.stage_as["virus/Case-T.virus.annotated.tsv"], "virus")
+        for flag in ("-primary_tumor_location cancer", "-lilac_dir", "-virus_dir", "-peach_dir"):
+            self.assertIn(flag, target.spec)
+        with self.assertRaisesRegex(ValueError, "qc"):
+            orange(**inputs(), lilac={"alleles": "alleles"})
+        with self.assertRaisesRegex(ValueError, "primary_tumor_location"):
+            orange(**inputs(), primary_tumor_location=" ")
+
     def test_paired_wgs_report(self):
         args = inputs()
         args["linx"]["clusters"] = "unused"

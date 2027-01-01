@@ -1,0 +1,2 @@
+taxid	name	qcStatus	integrations	interpretation	percentageCovered	meanCoverage	expectedClonalCoverage	reported	blacklisted	driverLikelihood
+10376	Synthetic	NO_ABNORMALITIES	0	EBV	95.0	8.0	4.0	true	false	HIGH

@@ -49,6 +49,10 @@ def orange(
     chord_prediction=None,
     sig_allocation=None,
     cuppa: Mapping | None = None,
+    peach_genotypes=None,
+    lilac=None,
+    primary_tumor_location: str | None = None,
+    virus_annotation=None,
     image: str | Path | None = None,
 ) -> Task:
     """Create a paired GRCh38 WGS report from PURPLE, LINX, and QSEE."""
@@ -61,6 +65,22 @@ def orange(
         if value is not None:
             staged[f"{group}/{tumor}.{suffix}"] = required(group, value)
             interpretation.extend([f"-{group}_dir", group + "/"])
+    if peach_genotypes is not None:
+        staged[f"peach/{normal}.peach.haplotypes.best.tsv"] = required("peach_genotypes", peach_genotypes)
+        interpretation.extend(["-peach_dir", "peach/"])
+    if lilac is not None:
+        if not isinstance(lilac, Mapping):
+            raise TypeError("lilac must be a mapping")
+        for key, suffix in (("alleles", "tsv"), ("qc", "qc.tsv")):
+            staged[f"lilac/{tumor}.lilac.{suffix}"] = required(f"lilac.{key}", lilac.get(key))
+        interpretation.extend(["-lilac_dir", "lilac/"])
+    if virus_annotation is not None:
+        staged[f"virus/{tumor}.virus.annotated.tsv"] = required("virus_annotation", virus_annotation)
+        interpretation.extend(["-virus_dir", "virus/"])
+    if primary_tumor_location is not None:
+        if not isinstance(primary_tumor_location, str) or not primary_tumor_location.strip():
+            raise ValueError("primary_tumor_location requires a nonempty label")
+        interpretation.extend(["-primary_tumor_location", primary_tumor_location])
     if cuppa is not None:
         if not isinstance(cuppa, Mapping):
             raise TypeError("cuppa must be a mapping")
