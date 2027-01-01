@@ -84,3 +84,6 @@ For fast checks in the development environment, run
 `PYTHONPATH=src python -m unittest discover -s tests/unit -v`.
 CI also checks a fresh Conda installation, cleanup, reuse, and recomputation
 when a plot archive changes. See [the release guide](docs/releasing.md).
+
+Pass the VirusInterpreter annotated TSV as `virus_annotation` to include viral findings.
+Use the normal sample's PEACH best haplotypes for `peach_genotypes` and the tumor's alleles and QC mapping for `lilac`. Use `primary_tumor_location` for the display label. ORANGE 5.0.3 leaves the numeric DOID empty in this mode.

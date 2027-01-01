@@ -51,6 +51,9 @@ def check(work, *, with_plot=False):
     assert plots["qSeePlot"] == "/plot/tumour.qsee.vis.report.png"
     assert plots["linxDriverPlots"] == (["/plot/tumour.cluster-1.003.png"] if with_plot else [])
     images = [path for path in plots.values() if isinstance(path, str)] + plots["linxDriverPlots"]
+    assert report["virusInterpreter"]["reportableViruses"][0]["name"] == "Synthetic"
+    assert report["configuredPrimaryTumor"][0]["doidTerm"] == "cancer"
+    assert report["peach"]
     assert report["chord"]["hrStatus"] == "CANNOT_BE_DETERMINED"
     assert report["sigAllocations"] == []
     assert report["cuppa"]["mode"] == "WGS" and report["cuppa"]["predictions"]
